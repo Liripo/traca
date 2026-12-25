@@ -1,0 +1,57 @@
+{
+  "name": "Traca",
+  "id": "app.traca.desktop",
+  "version": "0.1.0",
+  "build": 1,
+  "theme": {
+    "cssVars": {
+      "light": {
+        "background": "#F6F9FC",
+        "foreground": "#13263A",
+        "card": "#FFFFFF",
+        "primary": "#007C70",
+        "primary-foreground": "#FFFFFF",
+        "secondary": "#DDF5EF",
+        "muted": "#EEF3F7",
+        "muted-foreground": "#52697B",
+        "border": "#DCE5EB",
+        "ring": "#0C9C8D",
+        "chart-1": "#009F8C",
+        "chart-2": "#4879D5",
+        "chart-3": "#8662CD",
+        "chart-4": "#DB8743",
+        "chart-5": "#B43D68",
+        "chart-6": "#347484",
+        "chart-7": "#806419",
+        "chart-8": "#547634",
+        "chart-9": "#A55236",
+        "chart-10": "#556774"
+      },
+      "dark": {
+        "background": "#0C1521",
+        "foreground": "#EBF5FC",
+        "card": "#152333",
+        "primary": "#54E2C5",
+        "primary-foreground": "#0B2427",
+        "secondary": "#153E41",
+        "muted": "#1C3042",
+        "muted-foreground": "#A4BACD",
+        "border": "#2D4457",
+        "ring": "#59CEB8",
+        "chart-1": "#40E2C5",
+        "chart-2": "#74ADFF",
+        "chart-3": "#B399FF",
+        "chart-4": "#FFAE64",
+        "chart-5": "#F893AE",
+        "chart-6": "#65CDE0",
+        "chart-7": "#EDD178",
+        "chart-8": "#9ACE74",
+        "chart-9": "#FC976E",
+        "chart-10": "#A6B7CD"
+      }
+    }
+  },
+  "dependencies": {
+    "nsh-graph": "0.8.0"
+  }
+}

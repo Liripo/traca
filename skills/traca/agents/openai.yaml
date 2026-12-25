@@ -1,0 +1,4 @@
+interface:
+  display_name: "研迹 Traca"
+  short_description: "从中文问题出发，查证学者、论文和研究方向的轨迹与署名关系"
+  default_prompt: "用 $traca 追踪单细胞与空间转录组的近期论文，列出研究团队和论文证据。"

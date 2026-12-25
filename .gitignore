@@ -1,0 +1,9 @@
+.nsh/
+target/
+dist/
+node_modules/
+.pnpm-store/
+.DS_Store
+.env
+.env.*
+!.env.example

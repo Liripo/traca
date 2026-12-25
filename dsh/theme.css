@@ -1,0 +1,576 @@
+@import "tailwindcss" source(none);
+@source "./*.jsx";
+@source "./ui";
+@custom-variant dark (&:where(.traca-night *));
+@theme inline {
+  --color-background: var(--traca-background);
+  --color-foreground: var(--traca-foreground);
+  --color-card: var(--traca-card);
+  --color-card-foreground: var(--traca-foreground);
+  --color-primary: var(--traca-primary);
+  --color-primary-foreground: var(--traca-primary-foreground);
+  --color-muted: var(--traca-muted);
+  --color-muted-foreground: var(--traca-muted-foreground);
+  --color-border: var(--traca-border);
+  --color-input: var(--traca-border);
+  --color-accent: var(--traca-muted);
+  --color-accent-foreground: var(--traca-foreground);
+  --color-secondary: var(--traca-secondary);
+  --color-secondary-foreground: var(--traca-primary);
+  --color-destructive: var(--dsw-alias-state-error-primary);
+  --color-ring: var(--traca-ring);
+  --color-brand: var(--traca-primary);
+}
+@layer base {
+  .traca,
+  .traca * {
+    border-color: var(--traca-border);
+    corner-shape: round !important;
+  }
+  .traca button:enabled,
+  .traca [role="button"] {
+    cursor: pointer;
+  }
+  .traca :focus-visible {
+    outline: 2px solid var(--traca-ring);
+    outline-offset: -2px;
+  }
+  .traca {
+    height: 100%;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+    container: traca / size;
+    font:
+      14px/1.5 -apple-system,
+      BlinkMacSystemFont,
+      "PingFang SC",
+      "Microsoft YaHei",
+      sans-serif;
+  }
+  .traca button,
+  .traca input {
+    font-family: inherit;
+  }
+  .traca button {
+    transition:
+      background-color 0.14s ease-out,
+      color 0.14s ease-out;
+  }
+  .traca .lucide {
+    stroke-width: 1.75;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .traca * {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
+.traca .stage {
+  isolation: isolate;
+  position: relative;
+  min-height: 100%;
+  padding: var(--dsh-frame-top-clearance, 32px) 0 40px;
+}
+.traca .field {
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.traca .bar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  height: 76px;
+  padding: 0 clamp(18px, 3.5cqw, 44px);
+}
+.traca .bar [data-slot="button"] {
+  background: transparent;
+}
+.traca .bar [data-slot="button"]:hover {
+  background: var(--traca-muted);
+}
+.traca .page {
+  width: 100%;
+  max-width: 1152px;
+  margin: auto;
+  padding: 0 clamp(20px, 4cqw, 44px);
+}
+.traca .intro {
+  max-width: 768px;
+  padding: 0 20px;
+  margin: auto;
+  position: relative;
+}
+.traca .welcome {
+  padding-top: clamp(22px, calc(26cqh - 103px), 160px);
+  text-align: center;
+  margin-bottom: 36px;
+}
+.traca .welcome h1 {
+  font-size: clamp(30px, 4.7cqw, 46px);
+  line-height: 1.16;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}
+.traca .welcome p {
+  margin-top: 14px;
+  font-size: 16px;
+  color: var(--traca-muted-foreground);
+}
+.traca .search-form {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 20px;
+  border: 1px solid var(--traca-border);
+  border-radius: 16px;
+  background: var(--traca-card);
+}
+.traca .search-form:focus-within {
+  border-color: var(--traca-ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--traca-ring) 12%, transparent);
+}
+.traca .search-form input {
+  height: 46px;
+  background: transparent;
+  border: 0;
+  outline: none;
+  box-shadow: none;
+  padding: 0;
+  font-size: 16px;
+}
+.traca .search-form input::placeholder {
+  color: color-mix(in srgb, var(--traca-muted-foreground), var(--traca-card) 30%);
+}
+.traca .search-form button {
+  height: 48px;
+  padding-inline: 20px;
+  border-radius: 12px;
+  font-weight: 600;
+}
+.traca [data-slot="tabs-list"] {
+  height: auto;
+  width: fit-content;
+  max-width: 100%;
+  gap: 4px;
+  background: transparent;
+  padding: 0;
+  box-shadow: none;
+}
+.traca [data-slot="tabs-trigger"] {
+  min-height: 40px;
+  padding: 0 16px;
+  gap: 8px;
+  font-size: 14px;
+  border: 0;
+  border-radius: 8px;
+  box-shadow: none;
+  background: transparent;
+  color: var(--traca-muted-foreground);
+  font-weight: 450;
+}
+.traca [data-slot="tabs-trigger"]:hover {
+  background: var(--traca-muted);
+}
+.traca [data-slot="tabs-trigger"][data-state="active"] {
+  color: var(--traca-primary);
+  background: var(--traca-secondary);
+  font-weight: 600;
+}
+.traca [data-slot="card"] {
+  border: 1px solid var(--traca-border);
+  border-radius: 16px;
+  padding: 16px 0;
+  box-shadow: none;
+  gap: 12px;
+}
+.traca [data-slot="card-content"] {
+  padding-inline: 16px;
+}
+
+.traca .side-choice [data-slot="tabs-list"] {
+  width: 100%;
+}
+.traca .side-choice [data-slot="tabs-trigger"] {
+  width: 100%;
+  justify-content: flex-start;
+  flex: none;
+}
+.traca .page.research {
+  max-width: 1220px;
+}
+.traca.research-mode:not(.traca-night) {
+  --traca-background: #f6f7f3;
+  --traca-foreground: #172f2d;
+  --traca-border: #dfe5df;
+  --traca-muted-foreground: #627973;
+  --traca-primary: #176f65;
+  --traca-muted: #eef4f0;
+}
+.traca .identity {
+  position: relative;
+  padding: 19px 0 30px;
+  overflow: hidden;
+}
+.traca .identity svg[viewBox="0 0 540 200"] {
+  position: absolute;
+  width: 47%;
+  height: 196px;
+  right: 0;
+  top: -30px;
+  pointer-events: none;
+  color: var(--traca-primary);
+}
+.traca .identity h1 {
+  font-size: clamp(28px, 4cqw, 41px);
+  line-height: 1.18;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  max-width: 54%;
+  overflow-wrap: anywhere;
+}
+.traca .identity h1 span {
+  font:
+    normal 0.73em Georgia,
+    serif;
+  margin-left: 15px;
+  letter-spacing: 0;
+  color: var(--traca-muted-foreground);
+}
+.traca .byline {
+  color: var(--traca-muted-foreground);
+  font-size: 13px;
+  margin-top: 10px;
+  max-width: 54%;
+}
+.traca .byline a,
+.traca article a {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--traca-primary);
+}
+.traca .byline a:hover,
+.traca article a:hover {
+  text-decoration: underline;
+}
+.traca .stats {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-top: 20px;
+}
+.traca .stats span {
+  display: flex;
+  gap: 9px;
+  align-items: baseline;
+  font-size: 14px;
+}
+.traca .stats span + span {
+  border-left: 1px solid var(--traca-border);
+  padding-left: 23px;
+}
+.traca .stats b {
+  font-size: 21px;
+  line-height: 1.2;
+  font-weight: 600;
+}
+.traca .chart-card {
+  padding: 23px 0;
+  border-radius: 17px;
+  box-shadow: 0 4px 12px #183c2804;
+}
+.traca .chart-card [data-slot="card-content"] {
+  padding: 0 clamp(14px, 2.4cqw, 27px);
+}
+.traca .research h2 {
+  font-size: 20px;
+  font-weight: 650;
+}
+.traca select {
+  border: 1px solid var(--traca-border);
+  border-radius: 9px;
+  font-size: 13px;
+  color: var(--traca-foreground);
+  background: var(--traca-card);
+  height: 38px;
+  padding: 0 12px;
+  cursor: pointer;
+}
+.traca .chart-scroll {
+  overflow-x: auto;
+  margin-top: 15px;
+  overscroll-behavior-x: contain;
+  padding-bottom: 3px;
+}
+.traca .trail-matrix {
+  --lead: clamp(132px, 16cqw, 165px);
+  min-width: calc(var(--lead) + var(--n) * var(--step));
+}
+.traca .track {
+  display: grid;
+  grid-template-columns: var(--lead) repeat(var(--n), minmax(0, 1fr));
+  align-items: center;
+}
+.traca .years button {
+  height: 33px;
+  font:
+    12px Menlo,
+    monospace;
+  color: var(--traca-muted-foreground);
+  border-radius: 6px;
+}
+.traca .years button[aria-pressed="true"],
+.traca .years button:hover {
+  color: var(--traca-primary);
+  background: var(--traca-muted);
+}
+.traca .track-label {
+  display: flex;
+  height: 55px;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  font-weight: 500;
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  background: var(--traca-card);
+}
+.traca .years .track-label {
+  height: 33px;
+}
+.traca .track-label:hover,
+.traca .track-label[aria-pressed="true"] {
+  color: var(--traca-primary);
+}
+.traca .track-label small {
+  margin-left: auto;
+  margin-right: 18px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--traca-muted-foreground);
+}
+.traca .track-label i {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  background: var(--ink);
+  border-radius: 50%;
+}
+.traca .chart-cell {
+  height: 55px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-left: 1px dashed color-mix(in srgb, var(--traca-border), var(--traca-card) 18%);
+}
+.traca .chart-cell:before {
+  content: "";
+  height: 1px;
+  width: 100%;
+  position: absolute;
+  background: color-mix(in srgb, var(--traca-border), var(--traca-card) 45%);
+}
+.traca .chart-cell i {
+  height: 5px;
+  position: absolute;
+  background: var(--ink);
+  opacity: 0.16;
+  pointer-events: none;
+}
+.traca .chart-cell span {
+  border-radius: 50%;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(var(--diameter), calc(100% - 4px));
+  aspect-ratio: 1;
+  background: var(--ink);
+  color: white;
+  font:
+    600 12px Arial,
+    sans-serif;
+}
+.traca .chart-cell:hover span,
+.traca .chart-cell[aria-pressed="true"] span {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  z-index: 2;
+}
+.traca button.chart-cell:hover {
+  background: var(--traca-muted);
+}
+.traca .track[data-dim="true"] :is(.chart-cell, .track-label > *) {
+  opacity: 0.33;
+}
+.traca .scope-note {
+  font-size: 13px;
+  line-height: 1.7;
+  border-top: 1px solid var(--traca-border);
+  padding-top: 13px;
+  margin-top: 12px;
+  color: var(--traca-muted-foreground);
+}
+.traca .scope-note strong {
+  margin-right: 14px;
+  color: var(--traca-primary);
+}
+.traca .paper-list {
+  margin-top: 28px;
+}
+.traca .paper-list article {
+  display: flex;
+  gap: 20px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--traca-border);
+}
+.traca .paper-list article strong {
+  font:
+    20px Georgia,
+    serif;
+}
+.traca .paper-list aside {
+  min-width: 76px;
+  font-size: 12px;
+}
+.traca .paper-list aside b {
+  font-size: 17px;
+}
+@container traca (width < 750px) {
+  .traca .identity svg[viewBox="0 0 540 200"] {
+    opacity: 0.19;
+    width: 63%;
+  }
+  .traca .identity h1,
+  .traca .byline {
+    max-width: 100%;
+  }
+  .traca .stats {
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .traca .stats span {
+    gap: 4px;
+    font-size: 12px;
+  }
+  .traca .stats b {
+    font-size: 16px;
+  }
+  .traca .stats span + span {
+    padding-left: 10px;
+  }
+  .traca .paper-list article {
+    gap: 10px;
+  }
+  .traca .paper-list aside {
+    min-width: 44px;
+  }
+}
+.traca .network-row {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translate(-50%, -50%);
+  width: 30%;
+  height: 52px;
+  font-size: 12px;
+}
+.traca .network-row .name {
+  position: absolute;
+  top: calc(50% + 15px);
+  white-space: nowrap;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  background: var(--traca-card);
+  padding: 0 2px;
+}
+.traca .network-row i {
+  border: 2px solid var(--traca-card);
+  border-radius: 50%;
+  position: relative;
+}
+.traca .network-row i:after {
+  content: "";
+  position: absolute;
+  right: -2px;
+  top: -2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--traca-foreground);
+  border: 1.5px solid var(--traca-card);
+}
+.traca button.network-row:hover i,
+.traca .network-row.selected i {
+  outline: 2px solid var(--traca-primary);
+  outline-offset: 2px;
+}
+@container traca (width < 840px) {
+  .traca .page {
+    padding-inline: 18px;
+  }
+}
+@container traca (width < 610px) {
+  .traca [data-slot="tabs-trigger"] {
+    font-size: 13px;
+    padding-inline: 10px;
+    gap: 4px;
+  }
+  .traca [data-slot="tabs-trigger"] svg,
+  .traca .wide {
+    display: none;
+  }
+  .traca .bar {
+    height: auto;
+    min-height: 64px;
+    gap: 2px;
+    padding: 8px 12px;
+    flex-wrap: wrap;
+  }
+  .traca .page-nav {
+    order: 3;
+    display: flex;
+    width: 100%;
+    justify-content: center;
+  }
+  .traca .bar [data-slot="button"] {
+    padding-inline: 6px;
+  }
+  .traca .search-form {
+    gap: 6px;
+    padding-left: 10px;
+  }
+  .traca .search-form button {
+    padding-inline: 12px;
+    height: 42px;
+  }
+  .traca .search-form input {
+    font-size: 14px;
+  }
+  .traca .welcome p {
+    font-size: 14px;
+  }
+  .traca .field {
+    top: 20%;
+    height: 80%;
+    opacity: 0.65;
+  }
+}
+@container traca (height < 620px) {
+  .traca .field {
+    mask-image: linear-gradient(to bottom, transparent 64%, black 92%);
+  }
+  .traca .welcome {
+    margin-bottom: 18px;
+  }
+}
