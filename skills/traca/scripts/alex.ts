@@ -5,39 +5,38 @@ type Author = Entity & { works_count: number; last_known_institutions?: Entity[]
 export type Work = Entity & {
   publication_date?: string
   publication_year: number | null
+  venue?: string
   cited_by_count: number
   doi?: string
   authorships: { author: Entity; institutions: Entity[] }[]
   primary_topic?: Entity
+  topics?: Entity[]
   is_authors_truncated?: boolean
 }
 export type Hit = { entity: Entity; detail: string; paper?: Work; partial?: boolean }
 export type Link = { node: Entity; papers: Work[] }
 const api = "https://api.openalex.org/"
 const fields =
-  "id,display_name,publication_date,publication_year,cited_by_count,doi,authorships,primary_topic,is_authors_truncated"
+  "id,display_name,publication_date,publication_year,cited_by_count,doi,authorships,primary_topic,topics,is_authors_truncated"
 
-let sessionKey = ""
+let authorize = (url: string) => url
 
+// Only the standalone desktop prototype and the optional CLI use this hook.
 export function useOpenAlexKey(value: string) {
-  sessionKey = value.trim()
+  const key = value.trim()
+  authorize = (url) =>
+    key ? url + (url.includes("?") ? "&" : "?") + "api_key=" + encodeURIComponent(key) : url
 }
 
-// A plugin panel can supply its own transient key without changing other views.
-const requestKeys = new WeakMap<AbortSignal, string>()
-export function forRequest(signal: AbortSignal, key: string) {
-  requestKeys.set(signal, key.trim())
-  return signal
-}
+// The DSH client supplies its own anonymous reader. Other clients can use
+// the direct fetch path by passing an AbortSignal as before.
+type Reader = AbortSignal | ((url: string) => Promise<unknown>)
 
-async function request<T>(path: string, signal: AbortSignal): Promise<T> {
-  const separator = path.includes("?") ? "&" : "?"
-  const accessKey = requestKeys.get(signal) ?? sessionKey
-  const key = accessKey ? separator + "api_key=" + encodeURIComponent(accessKey) : ""
+async function request<T>(path: string, signal: Reader): Promise<T> {
+  if (typeof signal === "function") return (await signal(api + path)) as T
   const options = { signal, cache: "no-store" as const }
-  const response = await fetch(api + path + key, options)
-  if (response.status === 401 || response.status === 403)
-    throw Error("OpenAlex 拒绝访问，请检查 API 密钥")
+  const response = await fetch(authorize(api + path), options)
+  if (response.status === 401 || response.status === 403) throw Error("OpenAlex 拒绝了此次请求")
   if (response.status === 429) throw Error("OpenAlex 查询次数受限，请稍后重试")
   if (response.status === 404) throw Error("未找到对应的 OpenAlex 记录")
   if (!response.ok) throw Error("OpenAlex 请求失败 · " + response.status)
@@ -89,7 +88,7 @@ export function queryTerm(value: string) {
   return aliases.get(term) ?? term
 }
 
-export async function lookup(tab: number, query: string, signal: AbortSignal, authorQuery = query) {
+export async function lookup(tab: number, query: string, signal: Reader, authorQuery = query) {
   if (tab === 2) return search(4, query, signal)
   if (
     tab === 1 ||
@@ -109,7 +108,7 @@ export async function lookup(tab: number, query: string, signal: AbortSignal, au
   )
 }
 
-export async function search(mode: number, query: string, signal: AbortSignal): Promise<Hit[]> {
+export async function search(mode: number, query: string, signal: Reader): Promise<Hit[]> {
   const term = encodeURIComponent(queryTerm(query))
   const id = query.match(/^(?:https?:\/\/openalex\.org\/)?([AIWT]\d+)$/i)?.[1].toUpperCase()
   if (id?.startsWith("T") || (mode === 4 && !id)) {
@@ -197,7 +196,7 @@ export async function search(mode: number, query: string, signal: AbortSignal): 
   )
 }
 
-export async function publications(hit: Hit, signal: AbortSignal, recent = false, since?: string) {
+export async function publications(hit: Hit, signal: Reader, recent = false, since?: string) {
   const id = shortId(hit.entity)
   const filter = id.startsWith("T")
     ? "primary_topic.id:"
@@ -213,81 +212,13 @@ export async function publications(hit: Hit, signal: AbortSignal, recent = false
   return { papers: result.results, total: result.meta.count, recent }
 }
 
-const cellThemes: [string, RegExp][] = [
-  ["空间转录组", /spatial transcript|spatially resolved|slide-seq|merfish|空间转录/i],
-  ["细胞图谱", /cell atlas|cell landscape|atlas of|cellular atlas|细胞图谱/i],
-  ["细胞谱系与发育", /lineage|cell fate|differentiation|embryo|pseudotime|发育|分化/i],
-  ["单细胞多组学", /multi-?omi|chromatin|epigenom|atac-seq|multi-?modal integr|多组学/i],
-  ["免疫与肿瘤", /immune|tumou?r|cancer|lymphocyte|t cell\b|carcinoma|肿瘤|免疫/i],
-  [
-    "单细胞分析方法",
-    /rna velocity|single.cell.*(analysis|integrat|cluster|data)|scrna.seq|单细胞.*分析/i,
-  ],
-  ["单细胞转录组", /single.cell.*(?:transcript|rna|sequenc)|single.nucleus.*rna|snrna.seq|单细胞转录组/i],
-]
-const visionThemes: [string, RegExp][] = [
-  [
-    "图像处理",
-    /haze|matting|filtering|guided filter|image completion|warping|rotation|super.resolution|image styl|image restor|image transform|stereo match|panoramic|inpaint|patch offsets/i,
-  ],
-  [
-    "检索与编码",
-    /quantization|hashing|inverted index|binary cod|sparse coding|nearest.neighbor|similarity metric|dimensionality reduction/i,
-  ],
-  [
-    "检测与分割",
-    /detect|segment|r-cnn|boxsup|scribble|instance-sensitive|stuff|pointrend|tensormask|region proposal|localization/i,
-  ],
-  [
-    "生成模型",
-    /generat|diffus|mean flow|normalizing flow|language flows|compressed tokenizer|adversarial net/i,
-  ],
-  [
-    "自监督与预训练",
-    /supervis|pre.?train|siamese|contrast|autoencoder|transfer learning|labels necessary|representation learn|data distill|denois.*feature/i,
-  ],
-  [
-    "视频与三维视觉",
-    /video|spatiotemporal|3d|motion|trajectory|action recognition|tetsphere|temporal|point cloud|human.object|tracking/i,
-  ],
-  [
-    "网络架构与训练",
-    /network|residual|rectifier|normalization|sgd|backprop|deep learning|transformer|pooling|design spaces|convolution|gradient|new learning|deep belief/i,
-  ],
-  [
-    "视觉识别与数据集",
-    /imagenet|dataset|recognition|categorization|classification|visual concept|visual learning|object categor|natural scene|image database|fine.grained/i,
-  ],
-  [
-    "视觉与语言",
-    /language|caption|visual genome|visual question|image description|semantic alignment|multimodal|vision.and.language|sentence/i,
-  ],
-  ["机器人与交互", /robot|grasp|manipulation|embodied|interactive|navigation|imitation learning/i],
-]
-
-export function direction(paper: Work) {
-  const topic = paper.primary_topic?.display_name
-  // Generic vision keywords (e.g. "detection") also occur in other fields.
-  const singleCell = topic === "Single-cell and spatial transcriptomics"
-  for (const [name, pattern] of cellThemes) {
-    if (pattern.test(paper.display_name)) return name
-  }
-  if (singleCell) return "单细胞与空间转录组"
-  return visionThemes.find(([, pattern]) => pattern.test(paper.display_name))?.[0] || topic || "其他研究"
-}
-
-export function groupByDirection(papers: Work[]) {
-  const groups = new Map<string, Work[]>()
-  for (const paper of papers) {
-    const name = direction(paper)
-    const group = groups.get(name) ?? []
-    group.push(paper)
-    groups.set(name, group)
-  }
-  return Array.from(groups, ([name, works]) => ({ name, works })).sort(
-    (a, b) => b.works.length - a.works.length,
-  )
-}
+export {
+  analyzeDirections,
+  direction,
+  groupByDirection,
+  sourceTopic,
+  type DirectionGroup,
+} from "./directions.ts"
 
 export function category(node: Entity) {
   return node.type === "education" ? 2 : node.type === "company" ? 3 : 1

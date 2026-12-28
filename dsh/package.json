@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Explore academic trajectories, coauthors and affiliations with OpenAlex inside DeepSeek Harness.",
+  "description": "Explore academic trajectories, coauthors and affiliations inside DeepSeek Harness with OpenAlex and configurable Crossref fallback.",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
@@ -27,6 +27,8 @@
       "platform": "web",
       "immediately": true,
       "inject": [
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-ui-theme",
         "@deepseek-ai/dsh-client-ui-layout",
         "@deepseek-ai/dsh-client-ui-sidebar"
       ]

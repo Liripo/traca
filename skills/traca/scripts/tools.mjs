@@ -7,8 +7,7 @@ import {
   relations,
   asHit,
   shortId,
-  groupByDirection,
-  direction,
+  analyzeDirections,
 } from "./alex.ts"
 
 useOpenAlexKey(process.env.OPENALEX_API_KEY || "")
@@ -41,7 +40,7 @@ export const tools = [
   ),
   tool(
     "traca_trail",
-    "Group the 100 most cited records by title keywords or primary topic and year. Counts reflect the sample only.",
+    "Group up to 100 highly cited records by source topic and year. Cluster papers without topics by shared title terms. Counts reflect the sample only.",
     { id: entityId, limit },
     ["id"],
   ),
@@ -62,7 +61,7 @@ export const tools = [
 function reference(entity) {
   return { id: shortId(entity), name: entity.display_name, url: entity.id }
 }
-function citation(work) {
+function citation(work, group) {
   return {
     ...reference(work),
     date: work.publication_date,
@@ -71,7 +70,8 @@ function citation(work) {
     doi: work.doi,
     citations: work.cited_by_count,
     topic: work.primary_topic && reference(work.primary_topic),
-    direction: direction(work),
+    direction: group.name,
+    directionOrigin: group.origin,
     authors: work.authorships
       .slice(0, 6)
       .filter((a) => a.author.id)
@@ -98,13 +98,14 @@ export async function call(name, args, parentSignal) {
     const hits = await (args.kind === "entity"
       ? lookup(0, args.query.trim(), signal)
       : search(mode, args.query.trim(), signal))
+    const { byPaper } = analyzeDirections(hits.flatMap((h) => (h.paper ? [h.paper] : [])))
     return {
       query: args.query.trim(),
       term: queryTerm(args.query),
       kind: args.kind,
       partial: !!hits[0]?.partial,
       results: hits.map((h) =>
-        h.paper ? citation(h.paper) : { ...reference(h.entity), detail: h.detail },
+        h.paper ? citation(h.paper, byPaper.get(h.paper)) : { ...reference(h.entity), detail: h.detail },
       ),
     }
   }
@@ -130,7 +131,6 @@ export async function call(name, args, parentSignal) {
   const center = { id: "https://openalex.org/" + args.id, display_name: args.id }
   const recent = name === "traca_recent"
   const { papers, total } = await publications(asHit(center), signal, recent, args.since)
-  if (recent) return { id: args.id, since: args.since, total, works: papers.slice(0, size).map(citation) }
   const summary = {
     id: args.id,
     total,
@@ -151,16 +151,19 @@ export async function call(name, args, parentSignal) {
           evidence: edge.papers.map(shortId),
         })),
     }
+  const { groups, byPaper } = analyzeDirections(papers)
+  const works = papers.slice(0, size).map((w) => citation(w, byPaper.get(w)))
+  if (recent) return { id: args.id, since: args.since, total, works }
   return {
     ...summary,
-    tracks: groupByDirection(papers).map((g) => {
+    tracks: groups.map((g) => {
       const years = {}
       for (const w of g.works) {
         const year = w.publication_year ?? "unknown"
         years[year] = (years[year] ?? 0) + 1
       }
-      return { name: g.name, years, count: g.works.length }
+      return { name: g.name, origin: g.origin, years, count: g.works.length }
     }),
-    works: papers.slice(0, size).map(citation),
+    works,
   }
 }

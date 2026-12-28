@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Traca",
-    "description": "Open Traca in the left sidebar for an interactive research timeline and collaboration network. Explore up to 100 papers per online OpenAlex sample. No model required."
+    "description": "Explore research timelines, collaborators and up to 100 papers. Optionally refine research directions with the default DSH model."
   }
 }

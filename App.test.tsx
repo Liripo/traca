@@ -7,6 +7,7 @@ const company = { display_name: "Test Company", id: "https://openalex.org/I2", t
 const work = {
   id: "https://openalex.org/W1",
   display_name: "Spatial transcriptomics",
+  primary_topic: topic,
   publication_year: 2020,
   authorships: [
     { author, institutions: [school, company] },
@@ -47,8 +48,8 @@ test("方向查询、按年筛选与署名关系", async () => {
   expect(app.requests()[0].url).toContain("single-cell")
   await app.press(topic.display_name)
   await app.waitFor("学术轨迹")
-  await app.press("空间转录组 · 2020 · 1 篇")
-  await app.waitFor("空间转录组 · 2020 · 1 篇论文")
+  await app.press("Single-cell studies · 2020 · 1 篇")
+  await app.waitFor("Single-cell studies · 2020 · 1 篇论文")
   await app.press("清除筛选")
   await app.press("每 2 年")
   await app.press("每 5 年")
@@ -65,6 +66,36 @@ test("方向查询、按年筛选与署名关系", async () => {
   await app.press("全部")
   await app.press("返回")
   await app.waitFor("Single-cell studies")
+})
+
+test("无主题时按样本标题聚类，筛选单篇后保留原方向", async () => {
+  const heritage = { ...topic, display_name: "Cultural heritage", works_count: 3 }
+  const results = ["早期遗址陶器纹饰的变化", "陶器纹饰与区域交流", "典籍整理"].map(
+    (display_name, i) => ({
+      ...work,
+      id: "https://openalex.org/W" + (i + 1),
+      display_name,
+      primary_topic: null,
+      publication_year: 2021 + i,
+    }),
+  )
+  const app = await open("./App.tsx", {
+    width: 1280,
+    height: 1000,
+    network: {
+      "https://api.openalex.org/topics*": { body: { results: [heritage] } },
+      "https://api.openalex.org/works*": { body: { meta: { count: results.length }, results } },
+    },
+  })
+  await app.press("研究方向")
+  await app.type("query", "文化遗产")
+  await app.submit("query")
+  await app.waitFor(heritage.display_name)
+  await app.press(heritage.display_name)
+  await app.waitFor("学术轨迹")
+  await app.press("陶器纹饰 · 2021 · 1 篇")
+  await app.waitFor("陶器纹饰 · 2021 · 1 篇论文")
+  await app.waitFor(results[0].display_name)
 })
 
 test("论文查询与作者跳转", async () => {

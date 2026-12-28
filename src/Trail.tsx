@@ -1,5 +1,5 @@
 import { computed, Scroll, signal, Text, token, View, windowSize } from "nsh"
-import { groupByDirection, type Work } from "./alex"
+import type { DirectionGroup, Work } from "./alex"
 import { Action, Dot, Options } from "./ui"
 
 export type Period = { name: string; year: number; span: number }
@@ -12,8 +12,13 @@ export function matches(paper: Work, period: Period, group: string) {
   )
 }
 
-export function Trail(props: { papers: Work[]; filter: Period; pick: (period: Period) => void }) {
-  const groups = groupByDirection(props.papers)
+export function Trail(props: {
+  papers: Work[]
+  groups: DirectionGroup[]
+  filter: Period
+  pick: (period: Period) => void
+}) {
+  const groups = props.groups
   const years = props.papers.map((p) => p.publication_year).filter((y): y is number => !!y)
   const start = Math.min(...years)
   const end = Math.max(...years)
@@ -99,7 +104,10 @@ export function Trail(props: { papers: Work[]; filter: Period; pick: (period: Pe
                     onPress={() => pick(group.name, 0)}
                   >
                     <View class="w-2 h-2 rounded-full" style={{ backgroundColor: color() }} />
-                    <Text class="flex-1 text-sm font-medium text-foreground" style={{ numberOfLines: 2 }}>
+                    <Text
+                      class="flex-1 text-sm font-medium text-foreground"
+                      style={{ numberOfLines: 2 }}
+                    >
                       {group.name}
                     </Text>
                     <Text class="text-xs text-muted-foreground">{group.works.length}</Text>
@@ -134,7 +142,7 @@ export function Trail(props: { papers: Work[]; filter: Period; pick: (period: Pe
         </View>
       </Scroll>
       <Text class="text-xs text-muted-foreground">
-        按标题关键词归类，未匹配时使用 OpenAlex 主题。选择圆点、方向或年份筛选论文。
+        优先使用 OpenAlex 主题，缺失时按标题中的共同词组聚类。选择圆点、方向或年份筛选论文。
       </Text>
     </View>
   )

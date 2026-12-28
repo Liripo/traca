@@ -13,8 +13,8 @@ const paper = (id, publication_year) => ({
 })
 
 test("Chinese scholar candidates use pinyin only for the combined person and institution search", () => {
-  assert.equal(authorTerm("何恺明", 0), "Kaiming He")
-  assert.equal(authorTerm("何恺明", 1), "何恺明")
+  assert.equal(authorTerm("拼音测试", 0), "Yinceshi Pin")
+  assert.equal(authorTerm("拼音测试", 1), "拼音测试")
   assert.equal(queryTerm(authorTerm("清华大学", 0)), "Tsinghua University")
   assert.equal(queryTerm(authorTerm("单细胞", 2)), "single-cell")
 })

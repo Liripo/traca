@@ -1,61 +1,101 @@
-import { useMemo, useState } from "react"
-import { ArrowUpRight, Check, Copy, X } from "lucide-react"
-import { Button, Card, CardContent, Input, Message } from "./Controls"
-import { Timeline, Network } from "./Charts"
-import { shortId, groupByDirection, asHit, direction } from "../skills/traca/scripts/alex.ts"
-import { sourceLink, citation } from "./analysis.mjs"
+import { useLayoutEffect, useMemo, useRef, useState } from "react"
+import { ArrowDown, ArrowUp, ArrowUpRight, Check, Copy, X } from "lucide-react"
+import { Button, Card, CardContent, Message, SourceLabel } from "./Controls"
+import { PaperTable } from "./PaperTable"
+import { Timeline } from "./Charts"
+import { Network } from "./Network"
+import { exploreSample } from "./exploration.mjs"
+import { withSuggestions } from "./ai.mjs"
+import { shortId, analyzeDirections, relations } from "../skills/traca/scripts/alex.ts"
+import { sourceLink, citation, orcidId } from "./analysis.mjs"
+import { authorAffiliations } from "./institutions.mjs"
 
-// The line illustration uses the same geometry as the original 研迹 profile.
-const ribbons = Array.from({ length: 39 }, (_, j) => {
-  const points = []
-  for (let x = 0; x <= 540; x += 3) {
-    const wave = 34 * Math.sin(x / 65 + j * 0.093) - 68 * Math.exp(-(((x - 344 - j * 2) / 73) ** 2))
-    points.push(x + "," + (109 + 1.28 * j + wave * Math.sin((Math.PI * x) / 540)).toFixed(2))
-  }
-  return (
-    <polyline
-      key={j}
-      fill="none"
-      stroke={j === 14 ? "#ce813b" : "currentColor"}
-      strokeWidth={j === 14 ? 2 : 1}
-      opacity={0.24 + 0.013 * j}
-      points={points.join(" ")}
-    />
-  )
-})
-
-function Identity({ hit, papers, t }) {
+function Identity({ hit, papers, count, t }) {
   const years = papers.map((w) => w.publication_year).filter(Boolean)
-  const range = years.length ? [...new Set([Math.min(...years), Math.max(...years)])].join(" – ") : "—"
+  const range = years.length
+    ? [...new Set([Math.min(...years), Math.max(...years)])].join(" – ")
+    : "—"
   const id = shortId(hit.entity)
-  const affiliations =
-    hit.entity.last_known_institutions?.map((i) => i.display_name).filter(Boolean) || []
-  const details = affiliations.length
-    ? affiliations[0] + (affiliations.length > 1 ? "  +" + (affiliations.length - 1) : "")
-    : hit.detail
-        .split(/\s+·\s+/)
-        .find((p) => p !== id && p !== "学者" && !p.endsWith("篇作品") && !p.startsWith("https:"))
+  const orcid = orcidId(hit.entity.orcid)
+  const affiliations = useMemo(
+    () =>
+      hit.bylineNames
+        ? hit.bylineNames.map((name) => ({ name, years: [] }))
+        : authorAffiliations(hit.entity, hit.affiliation),
+    [hit],
+  )
+  const [expanded, setExpanded] = useState(false)
+  const primary = hit.affiliation || affiliations[0]?.name
+  const details = hit.detail
+    .split(/\s+·\s+/)
+    .find((p) => p !== id && p !== "学者" && !p.endsWith("篇作品") && !p.startsWith("https:"))
   const name = hit.entity.display_name
   const second = hit.localName && hit.localName !== name
   return (
     <div className="identity">
-      <svg viewBox="0 0 540 200" preserveAspectRatio="none" aria-hidden="true">
-        {ribbons}
-      </svg>
       <div className="relative">
-        <h1>
+        <h1 title={name}>
           {second ? hit.localName : name}
           {second && <span title={t("english")}>{name}</span>}
         </h1>
-        <div className="byline flex items-center gap-4">
-          <span className="truncate" title={affiliations.join(" / ") || hit.detail}>
-            {details || id}
-          </span>
-          <span>·</span>
-          <a className="shrink-0" href={sourceLink(hit.entity)} target="_blank" rel="noopener noreferrer">
-            OpenAlex <ArrowUpRight size={13} />
+        <div className="byline flex flex-wrap items-center gap-x-4 gap-y-1">
+          {primary ? (
+            <span className="break-words min-w-0" title={primary}>
+              {primary}
+            </span>
+          ) : (
+            !orcid && (
+              <span className="break-words" title={hit.detail}>
+                {hit.entity.source === "crossref"
+                  ? t(
+                      hit.entity.kind === "author"
+                        ? "manualScope"
+                        : hit.entity.kind === "topic"
+                          ? "crossrefTitles"
+                          : "crossrefAffiliation",
+                    )
+                  : details || id}
+              </span>
+            )
+          )}
+          {affiliations.length > 1 && (
+            <button
+              className="text-primary hover:underline"
+              aria-expanded={expanded}
+              onClick={() => setExpanded(!expanded)}
+            >
+              {t("bylineInstitutions")} {expanded ? "▴" : "▾"}
+            </button>
+          )}
+          {orcid && (
+            <a
+              className="shrink-0"
+              href={"https://orcid.org/" + orcid}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              ORCID {orcid} <ArrowUpRight size={13} />
+            </a>
+          )}
+          <a
+            className="shrink-0"
+            href={sourceLink(hit.entity)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <SourceLabel t={t} source={hit.entity.source} /> <ArrowUpRight size={13} />
           </a>
         </div>
+        {expanded && (
+          <div className="bg-card border rounded-lg mt-3 p-3 text-sm max-h-52 overflow-y-auto">
+            {affiliations.map(({ name, years }) => (
+              <div key={name} className="flex flex-wrap gap-x-3 justify-between py-1">
+                <span className="break-words min-w-0">{name}</span>
+                <span className="text-muted-foreground text-xs">{years.join(", ")}</span>
+              </div>
+            ))}
+          </div>
+        )}
         <div className="stats">
           <span>
             <b>{range}</b>
@@ -63,10 +103,10 @@ function Identity({ hit, papers, t }) {
           </span>
           <span>
             <b>{papers.length}</b>
-            {t("papers")}
+            {t(hit.entity.source === "crossref" ? "records" : "papers")}
           </span>
           <span>
-            <b>{groupByDirection(papers).length}</b>
+            <b>{count}</b>
             {t("directions")}
           </span>
         </div>
@@ -93,162 +133,191 @@ export function CopyButton({ work, t }) {
   )
 }
 
-function Papers({ works, filter, clear, t, open, recent }) {
-  const [q, setQ] = useState("")
-  const [order, setOrder] = useState(recent ? "newest" : "most")
-  const [limit, setLimit] = useState(8)
-  const list = useMemo(() => {
-    const term = q.toLowerCase().trim()
-    return works
-      .filter(
-        (w) =>
-          !term ||
-          w.display_name?.toLowerCase().includes(term) ||
-          w.authorships.some((a) => a.author.display_name?.toLowerCase().includes(term)),
-      )
-      .sort((a, b) => {
-        if (order === "most") return b.cited_by_count - a.cited_by_count
-        return (
-          (order === "newest" ? -1 : 1) *
-          (a.publication_date || String(a.publication_year)).localeCompare(
-            b.publication_date || String(b.publication_year),
-          )
-        )
-      })
-  }, [works, q, order])
-  return (
-    <div className="paper-list">
-      <div className="flex flex-wrap gap-3 justify-between items-center">
-        <div className="flex items-center gap-2 flex-wrap">
-          <h2>
-            {filter?.label || t("all")} · {list.length} {t("papers")}
-          </h2>
-          {filter && (
-            <Button variant="ghost" size="sm" className="text-brand" onClick={clear}>
-              {t("clear")}
-              <X />
-            </Button>
-          )}
-          {filter?.node && (
-            <Button onClick={() => open(asHit(filter.node))} size="sm">
-              {t("explore")}
-            </Button>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
-          <Input
-            type="search"
-            aria-label={t("filter")}
-            value={q}
-            placeholder={t("filter")}
-            onChange={(e) => {
-              setQ(e.target.value)
-              setLimit(8)
-            }}
-            className="w-48 bg-card shadow-none"
-          />
-          <select aria-label={t("papers")} value={order} onChange={(e) => setOrder(e.target.value)}>
-            {["most", "newest", "oldest"].map((s) => (
-              <option key={s} value={s}>
-                {t(s)}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-      {list.length === 0 && <Message>{t("noMatch")}</Message>}
-      {list.slice(0, limit).map((w) => (
-        <article key={w.id}>
-          <strong>{w.publication_year || "—"}</strong>
-          <div className="min-w-0 flex-1">
-            <button
-              className="block text-left text-base font-semibold hover:text-primary"
-              onClick={() => open({ paper: w, entity: w, detail: shortId(w) })}
-            >
-              {w.display_name}
-            </button>
-            <p className="text-muted-foreground text-[13px] mt-1 line-clamp-2">
-              {w.authorships
-                .slice(0, 6)
-                .map((a) => a.author.display_name)
-                .join(", ")}
-              {w.authorships.length > 6 ? " et al." : ""}
-            </p>
-            <p className="text-primary text-xs mt-2">{direction(w)}</p>
-          </div>
-          <aside className="text-right">
-            <b>{w.cited_by_count}</b>
-            <div className="text-xs text-muted-foreground">{t("by")}</div>
-            <a className="mt-2" href={sourceLink(w)} target="_blank" rel="noopener noreferrer">
-              {w.doi ? "DOI" : "OpenAlex"} <ArrowUpRight size={13} />
-            </a>
-          </aside>
-        </article>
-      ))}
-      {limit < list.length && (
-        <Button variant="outline" className="mx-auto flex mt-5" onClick={() => setLimit(limit + 12)}>
-          {t("more")}
-        </Button>
-      )}
-    </div>
+export function Profile({ page, t, open, update, edit, rpc }) {
+  const { hit, papers, total, recent, track, nodeId } = page
+  const unclassified = t("unclassified")
+  const base = useMemo(() => analyzeDirections(papers, unclassified), [papers, unclassified])
+  const directions = useMemo(() => withSuggestions(base, page.ai), [base, page.ai])
+  const edges = useMemo(() => relations(papers, hit.entity, 0), [papers, hit.entity])
+  const network = useRef(null)
+  const expanded = !!page.expanded
+  const previous = useRef(expanded)
+  useLayoutEffect(() => {
+    if (expanded === previous.current) return
+    previous.current = expanded
+    if (expanded) network.current.scrollIntoView({ block: "start", behavior: "instant" })
+    else network.current.closest(".traca").scrollTop = 0
+  }, [expanded])
+  const timeline = useRef(null)
+  const records = useRef(null)
+  function jump(name) {
+    const target = { network, timeline, papers: records }[name].current
+    target?.focus({ preventScroll: true })
+    target?.scrollIntoView({
+      block: "start",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    })
+  }
+  const { links, selected, groups, related, evidence, trackPapers } = useMemo(
+    () => exploreSample(papers, directions, edges, track, nodeId),
+    [papers, directions, edges, track, nodeId],
   )
-}
-
-export function Profile({ page, t, open, update, view }) {
-  const { hit, papers, total, recent } = page
-  const [filter, setFilter] = useState(null)
-  const Chart = view ? Network : Timeline
-  const description =
-    t("title") === "研迹"
-      ? "OpenAlex 共 " +
-        total.toLocaleString() +
-        " 篇，展示其中" +
-        t(recent ? "latest" : "top") +
-        "的 " +
-        papers.length +
-        " 篇。"
-      : "Showing the " +
-        papers.length +
-        " " +
-        t(recent ? "latest" : "top") +
-        " of " +
-        total.toLocaleString() +
-        " papers on OpenAlex."
+  const label = [track?.label, selected?.node.display_name].filter(Boolean).join(" · ")
+  function select(changes) {
+    edit({ paperQuery: "", limit: 8, ...("track" in changes && { nodeOffset: 0 }), ...changes })
+  }
+  const alternate = page.source === "crossref"
+  const description = alternate
+    ? t(page.manual ? "manualScope" : hit.entity.orcid ? "idScope" : "crossrefSummary")
+    : t(total === papers.length ? "allPapers" : recent ? "latest" : "top")
+        .replace("{count}", String(papers.length))
+        .replace("{total}", total.toLocaleString(t("languageCode")))
   return (
     <>
-      <Identity hit={hit} papers={papers} t={t} />
-      <Card className="chart-card">
-        <CardContent>
-          {view === 1 && <h2 className="mb-3">{t("network")}</h2>}
-          {papers.length ? (
-            <Chart center={hit.entity} papers={papers} t={t} filter={filter} pick={setFilter} />
-          ) : (
-            <Message>{t("noPapers")}</Message>
-          )}
-          <div className="scope-note">
-            <strong>{t("range")}</strong>
-            {description} {t(view ? "notWork" : "quick")}{" "}
+      <section
+        className="profile-block overview"
+        tabIndex={-1}
+        ref={network}
+        data-expanded={expanded}
+        aria-label={t("network")}
+      >
+        <Identity hit={hit} papers={papers} count={directions.count} t={t} />
+        {papers.length > 0 ? (
+          <Card className="chart-card">
+            <CardContent>
+              {track && (
+                <div className="active-filters">
+                  <button onClick={() => select({ track: null })}>
+                    {track.label} <X size={14} />
+                  </button>
+                  <span>
+                    {evidence.length} {t("papers")}
+                  </span>
+                </div>
+              )}
+              <Network
+                center={hit.entity}
+                sampleSize={trackPapers.length}
+                links={links}
+                selected={selected}
+                select={(edge, offset) =>
+                  select({
+                    nodeId: edge?.node.id === nodeId ? null : edge?.node.id,
+                    ...(offset != null && { nodeOffset: offset }),
+                  })
+                }
+                byPaper={directions.byPaper}
+                t={t}
+                page={page}
+                edit={edit}
+                open={open}
+                jump={jump}
+                expand={() => edit({ expanded: !expanded })}
+                expanded={expanded}
+              />
+              {(!selected || !links.length) && (
+                <div className="network-note">
+                  <span>{t("notWork")}</span>
+                  <button onClick={() => jump("timeline")}>
+                    {t("tracks")} <ArrowDown />
+                  </button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        ) : (
+          <Message>{t("noPapers")}</Message>
+        )}
+      </section>
+      {papers.length > 0 && (
+        <section className="profile-block" tabIndex={-1} ref={timeline} aria-label={t("tracks")}>
+          <Card className="chart-card">
+            <CardContent>
+              {label && (
+                <div className="active-filters">
+                  {selected && (
+                    <button onClick={() => select({ nodeId: null })}>
+                      {selected.node.display_name} <X size={14} />
+                    </button>
+                  )}
+                  {track && (
+                    <button onClick={() => select({ track: null })}>
+                      {track.label} <X size={14} />
+                    </button>
+                  )}
+                  <span>
+                    {evidence.length} {t("papers")}
+                  </span>
+                  <Button size="sm" variant="ghost" onClick={() => jump("network")}>
+                    {t("network")} <ArrowUp />
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => jump("papers")}>
+                    {t("seePapers")} <ArrowDown />
+                  </Button>
+                </div>
+              )}
+              <Timeline
+                rpc={rpc}
+                papers={papers}
+                base={base}
+                active={page.ai}
+                related={related}
+                groups={groups}
+                byPaper={directions.byPaper}
+                interval={page.interval}
+                edit={select}
+                filter={track}
+                pick={(track) => select({ track })}
+                t={t}
+                open={open}
+              />
+            </CardContent>
+          </Card>
+        </section>
+      )}
+      <section className="profile-block" ref={records} tabIndex={-1} aria-label={t("papers")}>
+        <div className="sample-info">
+          <p>
+            <strong>{alternate ? "Crossref" : "OpenAlex"}</strong>
+            {description}{" "}
             {papers.some((w) => w.is_authors_truncated) && t("truncated")}
-            <Button
-              className="text-primary ml-1"
-              variant="link"
-              size="sm"
-              onClick={() => update(hit, !recent, view)}
-            >
-              {t(recent ? "cited" : "recent")}
-            </Button>
+          </p>
+          <div className="flex items-center gap-2">
+            {!alternate && (
+              <Button
+                className="text-primary"
+                variant="link"
+                size="sm"
+                onClick={() => update(hit, !recent)}
+              >
+                {t(recent ? "cited" : "recent")}
+              </Button>
+            )}
+            {!!papers.length && (
+              <Button
+                className="text-primary"
+                size="sm"
+                variant="ghost"
+                onClick={() => jump("network")}
+              >
+                {t("network")} <ArrowUp />
+              </Button>
+            )}
           </div>
-        </CardContent>
-      </Card>
-      <Papers
-        key={filter?.key || "all"}
-        works={filter?.papers || papers}
-        filter={filter}
-        clear={() => setFilter(null)}
-        t={t}
-        open={open}
-        recent={recent}
-      />
+        </div>
+        <PaperTable
+          works={evidence}
+          byPaper={directions.byPaper}
+          filter={label ? { label } : null}
+          clear={() => select({ track: null, nodeId: null })}
+          t={t}
+          open={open}
+          page={page}
+          edit={edit}
+        />
+      </section>
     </>
   )
 }

@@ -3,6 +3,7 @@ import { GraphView, createGraphController } from "nsh-graph"
 import { computed, openUrl, reduceMotion, signal, Text, token, View, windowSize } from "nsh"
 import {
   category,
+  analyzeDirections,
   direction,
   asHit,
   relations,
@@ -157,10 +158,11 @@ export function Profile(props: { hit: Hit; sample: Sample; explore: Explore }) {
   const limit = signal(10)
   const linkLimit = signal(8)
   const papers = props.sample.papers
+  const directions = analyzeDirections(papers)
   const kind = signal(0)
   const links = computed(() => relations(papers, props.hit.entity, kind()))
   const filtered = computed(() =>
-    (edge()?.papers ?? papers).filter((p) => matches(p, period(), direction(p))),
+    (edge()?.papers ?? papers).filter((p) => matches(p, period(), direction(p, directions))),
   )
   function change(next: number) {
     view.set(next)
@@ -196,13 +198,14 @@ export function Profile(props: { hit: Hit; sample: Sample; explore: Explore }) {
         <View class="gap-3 bg-card rounded-2xl border border-border p-4">
           <Text class="text-lg font-semibold text-foreground">{views[view()]}</Text>
           <Text class="text-sm text-muted-foreground">
-            OpenAlex 共 {props.sample.total} 篇，分析其中{props.sample.recent ? "最近发表" : "被引最多"}的{" "}
-            {papers.length} 篇
+            OpenAlex 共 {props.sample.total} 篇，分析其中{props.sample.recent ? "最近发表" : "被引最多"}
+            的 {papers.length} 篇
           </Text>
           {!papers.length && <Text class="text-muted-foreground">该记录暂无可分析的论文</Text>}
           <If when={view() === 0 && papers.length > 0}>
             <Trail
               papers={papers}
+              groups={directions.groups}
               filter={period()}
               pick={(next) => {
                 period.set(next)
@@ -292,7 +295,7 @@ export function Profile(props: { hit: Hit; sample: Sample; explore: Explore }) {
               <View class="flex-1 gap-1">
                 <Text class="font-medium text-foreground">{p.display_name}</Text>
                 <Text class="text-sm text-muted-foreground">
-                  {direction(p)} · 被引 {p.cited_by_count} 次
+                  {direction(p, directions)} · 被引 {p.cited_by_count} 次
                 </Text>
               </View>
             </Action>

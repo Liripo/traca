@@ -1,40 +1,31 @@
-import { FileText, TrendingUp, UserRound } from "lucide-react"
-import { Tabs, TabsList, TabsTrigger } from "./ui/tabs"
 export { Button } from "./ui/button"
 export { Card, CardContent } from "./ui/card"
 export { Input } from "./ui/input"
 export { Separator } from "./ui/separator"
 export { Skeleton } from "./ui/skeleton"
 
-const icons = {
-  entity: UserRound,
-  paper: FileText,
-  topic: TrendingUp,
-  tracks: TrendingUp,
-  network: UserRound,
-}
-export function Switch({ t, labels, value, onChange, vertical = false }) {
+const sources = { openalex: "OpenAlex", crossref: "Crossref", ror: "ROR" }
+
+export function Readout({ count, label }) {
   return (
-    <Tabs
-      orientation={vertical ? "vertical" : "horizontal"}
-      value={String(value)}
-      onValueChange={(v) => onChange(Number(v))}
-      className={vertical ? "side-choice" : "choice"}
-    >
-      <TabsList aria-label={t(labels[0])}>
-        {labels.map((k, i) => {
-          const Icon = icons[k]
-          return (
-            <TabsTrigger key={k} value={String(i)}>
-              {Icon && <Icon strokeWidth={1.7} />}
-              {t(k)}
-            </TabsTrigger>
-          )
-        })}
-      </TabsList>
-    </Tabs>
+    <span className="readout">
+      <strong>{count}</strong>
+      {label}
+    </span>
   )
 }
+
+export function SourceLabel({ t, source = "openalex" }) {
+  return (
+    <span
+      role="status"
+      className="source-label inline-flex items-center gap-1.5 text-muted-foreground text-xs font-normal whitespace-nowrap"
+    >
+      {t("dataSource")} <strong className="font-semibold">{sources[source]}</strong>
+    </span>
+  )
+}
+
 export function Message({ children, alert = false }) {
   return (
     <p
