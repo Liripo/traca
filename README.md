@@ -1,5 +1,11 @@
 # 研迹 · Traca
 
+**10 秒演示**　从 Yann LeCun 的 100 篇高引论文中，追踪研究方向的演变，查看他与哪些学者合作。
+
+https://github.com/user-attachments/assets/3a634d1a-7339-4a76-9493-08a92bca4fe9
+
+[下载原画 MP4](https://github.com/Liripo/traca/releases/download/traca-demo/Traca-Yann-LeCun.mp4) · 1080p · 60 fps
+
 研迹是 DSH 左侧导航中的学术探索页面。用一个搜索框查找作者、机构、论文和研究方向，再通过轨迹图与署名关系网探索相关作品。检索和浏览无需配置模型，也可按需使用 DSH 默认模型细分研究方向。
 
 ![在 DSH 中按年份和方向浏览论文](docs/trajectory.png)
